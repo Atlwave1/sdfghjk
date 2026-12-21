@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather — Большеустьикинское</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:25px 16px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:white;
+ background:
+ radial-gradient(ellipse at 15% 5%,#467eae,transparent 40%),
+ radial-gradient(ellipse at 90% 15%,#69548e,transparent 35%),
+ linear-gradient(145deg,#101a2b,#1a3454 60%,#111b30);
+}
+.wrap{max-width:950px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:25px}
+.brand{font-size:13px;letter-spacing:3px;color:#c5d9ef;font-weight:bold}
+.sub{font-size:12px;color:#aabbd1;margin-top:6px}
+button{font-family:inherit;cursor:pointer}
+.joke{
+ background:#a33c4838;color:#ffd9dd;
+ border:1px solid #e8a0a555;border-radius:30px;
+ padding:11px 15px;font-size:12px
+}
+.hero,.card{
+ background:rgba(255,255,255,.09);
+ border:1px solid #ffffff24;
+ backdrop-filter:blur(22px);
+ box-shadow:0 20px 60px #0002;
+}
+.hero{border-radius:32px;padding:35px;overflow:hidden}
+.location{font-size:18px;font-weight:600}
+.date{color:#b4c5d9;margin-top:8px;font-size:14px}
+.current{display:flex;justify-content:space-between;align-items:center;margin-top:25px}
+.temp{font-size:clamp(85px,16vw,135px);font-weight:200;letter-spacing:-9px}
+.summary{font-size:22px}
+.feels{font-size:14px;color:#b5c8df;margin-top:10px}
+.icon{font-size:100px;filter:drop-shadow(0 10px 20px #0004)}
+.days{display:flex;gap:9px;overflow-x:auto;margin:17px 0;padding-bottom:8px}
+.day{
+ flex:1;min-width:85px;text-align:center;padding:13px 8px;
+ border:1px solid #ffffff20;border-radius:17px;
+ color:white;background:#ffffff0b;
+}
+.day.active{background:#a9d8ff30;border-color:#a9d8ff}
+.day span{display:block;color:#b9c9de;font-size:12px}
+.day i{display:block;font-style:normal;font-size:23px;margin:9px}
+.day b{font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{border-radius:20px;padding:18px}
+.label{font-size:12px;color:#b5c7dc}
+.value{font-size:22px;font-weight:650;margin-top:10px}
+h3{font-size:18px;margin:27px 2px 13px}
+.hours{display:flex;justify-content:space-between;overflow:auto;gap:10px}
+.hour{text-align:center;min-width:60px;padding:5px}
+.hour small{color:#b5c7dc}
+.hour div{font-size:24px;margin:12px 0}
+.note{font-size:12px;color:#a9bdd4;margin-top:18px}
+footer{text-align:center;color:#8298b4;font-size:12px;margin:25px}
+.toast{
+ position:fixed;bottom:25px;left:50%;transform:translateX(-50%);
+ background:#edf5ff;color:#152238;padding:14px 20px;
+ border-radius:15px;display:none;font-size:14px;
+ box-shadow:0 10px 30px #0005
+}
+@media(max-width:600px){
+ body{padding:17px 12px}
+ .hero{padding:24px;border-radius:25px}
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .icon{font-size:75px}
+ .joke{max-width:145px;line-height:1.4}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div>
+  <div class="brand">◉ WEATHER / URAL</div>
+  <div class="sub">Погода в вашем регионе</div>
+ </div>
+ <button class="joke" onclick="moguch()">Отправить Могуча на СВО</button>
+</header>
+
+<section class="hero">
+ <div class="location">Большеустьикинское 📍</div>
+ <div class="date" id="date">Сегодня</div>
+ <div class="current">
+  <div>
+   <div class="temp" id="temp">−40°</div>
+   <div class="summary" id="summary">Ясно, морозно</div>
+   <div class="feels" id="feels">Ощущается как −46°</div>
+  </div>
+  <div class="icon" id="icon">❄️</div>
+ </div>
+</section>
+
+<div class="days" id="days"></div>
+
+<div class="grid">
+ <div class="card"><div class="label">💨 Ветер</div><div class="value" id="wind">4 м/с</div></div>
+ <div class="card"><div class="label">💧 Влажность</div><div class="value" id="humidity">78%</div></div>
+ <div class="card"><div class="label">🌡️ Давление</div><div class="value" id="pressure">758 мм</div></div>
+ <div class="card"><div class="label">☀️ УФ-индекс</div><div class="value">0 · Низкий</div></div>
+</div>
+
+<h3>Почасовой прогноз</h3>
+<section class="card">
+ <div class="hours" id="hours"></div>
+</section>
+
+<div class="note">
+ ⚠️ Демонстрационный прогноз. Температуры выставлены условно около −40 °C, не являются реальными метеоданными.
+</div>
+<footer>Made with ❄️ · Большеустьикинское</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const data=[
+ {day:"Сегодня",date:"Понедельник, 21 декабря",t:-40,f:-46,d:"Ясно, морозно",i:"❄️",w:4,h:78,p:758},
+ {day:"Вт",date:"Вторник, 22 декабря",t:-38,f:-44,d:"Переменная облачность",i:"🌤️",w:5,h:74,p:759},
+ {day:"Ср",date:"Среда, 23 декабря",t:-41,f:-48,d:"Снег и мороз",i:"🌨️",w:6,h:82,p:756},
+ {day:"Чт",date:"Четверг, 24 декабря",t:-39,f:-45,d:"Облачно",i:"☁️",w:3,h:80,p:760},
+ {day:"Пт",date:"Пятница, 25 декабря",t:-40,f:-47,d:"Лёгкий снег",i:"🌨️",w:5,h:79,p:757},
+ {day:"Сб",date:"Суббота, 26 декабря",t:-37,f:-42,d:"Морозное солнце",i:"☀️",w:3,h:71,p:761},
+ {day:"Вс",date:"Воскресенье, 27 декабря",t:-42,f:-49,d:"Очень холодно",i:"🥶",w:7,h:84,p:755}
+];
+
+const $=id=>document.getElementById(id);
+
+function render(index){
+ const d=data[index];
+ $("date").textContent=d.date;
+ $("temp").textContent=d.t+"°";
+ $("summary").textContent=d.d;
+ $("feels").textContent="Ощущается как "+d.f+"°";
+ $("icon").textContent=d.i;
+ $("wind").textContent=d.w+" м/с";
+ $("humidity").textContent=d.h+"%";
+ $("pressure").textContent=d.p+" мм";
+
+ document.querySelectorAll(".day").forEach((el,i)=>
+  el.classList.toggle("active",i===index)
+ );
+
+ const times=["00:00","03:00","06:00","09:00","12:00","15:00","18:00","21:00"];
+ $("hours").innerHTML=times.map((time,i)=>{
+  let t=d.t+[2,1,0,-1,-2,-1,1,2][i];
+  return `<div class="hour">
+   <small>${time}</small>
+   <div>${d.i}</div>
+   <b>${t}°</b>
+  </div>`;
+ }).join("");
+}
+
+$("days").innerHTML=data.map((d,i)=>`
+ <button class="day ${i===0?"active":""}" onclick="render(${i})">
+  <span>${d.day}</span>
+  <i>${d.i}</i>
+  <b>${d.t}°</b>
+ </button>
+`).join("");
+
+function moguch(){
+ const t=$("toast");
+ t.textContent="Могуч отправлен на сво";
+ t.style.display="block";
+ setTimeout(()=>t.style.display="none",2500);
+}
+
+render(0);
+</script>
+</body>
+</html>
